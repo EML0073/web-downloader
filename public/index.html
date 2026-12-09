@@ -1,53 +1,25 @@
 <!doctype html>
-<html lang="es">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#10131b">
-<title>Web Downloader</title>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#17191d"><title>Web Downloader</title>
 <style>
-:root{color-scheme:dark;font-family:Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif;background:#0d1017;color:#f3f5fa}
-*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:28px;background:radial-gradient(ellipse at 50% 0,#202b43 0,transparent 58%),#0d1017}
-main{width:min(720px,100%);border:1px solid #30394b;background:rgba(20,25,36,.94);border-radius:24px;padding:clamp(24px,5vw,46px);box-shadow:0 28px 90px #0008}
-.eyebrow{font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:#93a9d2;font-weight:700}
-h1{font-size:clamp(32px,6vw,48px);letter-spacing:-.045em;margin:12px 0}p{color:#aab4c6;line-height:1.65}
-label{display:block;font-size:13px;font-weight:650;margin:28px 0 9px}
-input{width:100%;height:56px;border:1px solid #3b465b;background:#0d121c;color:#fff;border-radius:12px;padding:0 16px;font-size:16px;outline:none}
-input:focus{border-color:#86a8ff;box-shadow:0 0 0 3px #789cff25}
-button{margin-top:14px;width:100%;height:54px;border:0;border-radius:12px;background:#a9c1ff;color:#101827;font-size:15px;font-weight:800;cursor:pointer;transition:transform .18s,filter .18s}
-button:hover{filter:brightness(1.08);transform:translateY(-1px)}button:disabled{opacity:.55;cursor:wait;transform:none}
-#status{min-height:25px;margin-top:18px;font-size:13px;color:#c5d2e8}
-.note{font-size:12px;color:#8290a6;margin-top:24px;border-top:1px solid #30394b;padding-top:18px}
-.spinner{display:inline-block;width:13px;height:13px;border:2px solid #71809b;border-top-color:transparent;border-radius:50%;vertical-align:-2px;animation:spin .7s linear infinite;margin-right:8px}
-@keyframes spin{to{transform:rotate(360deg)}}
-</style>
-</head>
-<body>
-<main>
-<div class="eyebrow">Herramienta web</div>
-<h1>Web Downloader</h1>
-<p>Introduce la dirección de una página para capturar su HTML y los recursos que carga el navegador. Recibirás un archivo ZIP.</p>
-<form id="form">
-<label for="url">Dirección de la página</label>
-<input id="url" type="url" placeholder="https://ejemplo.com" required autocomplete="url">
-<button id="submit" type="submit">Descargar página en ZIP</button>
-</form>
-<div id="status" role="status" aria-live="polite"></div>
-<div class="note">No necesitas instalar nada. La captura depende de los recursos accesibles públicamente; las páginas con inicio de sesión, DRM o funciones dinámicas pueden requerir conexión.</div>
-</main>
+:root{color-scheme:dark;font:14px Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;background:#17191d;color:#e8e9eb}*{box-sizing:border-box}body{margin:0;min-height:100vh;background:#17191d}header{height:58px;border-bottom:1px solid #303238;display:flex;align-items:center;padding:0 24px;gap:14px}.brand{font-weight:650;font-size:15px}.spacer{flex:1}select{background:#22252b;color:#ddd;border:1px solid #3a3d44;border-radius:6px;padding:7px 10px}main{max-width:1100px;margin:0 auto;padding:30px 24px}h1{font-size:23px;font-weight:600;margin:0 0 22px;letter-spacing:-.02em}form{display:flex;gap:9px;margin-bottom:24px}input{flex:1;min-width:0;height:42px;border:1px solid #41444c;border-radius:6px;background:#202329;color:#fff;padding:0 13px;font:inherit;outline:none}input:focus{border-color:#9aa8bd}button{height:42px;padding:0 17px;border:1px solid #d5d9df;border-radius:6px;background:#d5d9df;color:#17191d;font:600 13px inherit;cursor:pointer}button:disabled{opacity:.55;cursor:wait}.panel{border:1px solid #35383f;border-radius:7px;overflow:hidden;background:#1d2025}.panel-head{height:45px;padding:0 15px;display:flex;align-items:center;border-bottom:1px solid #35383f;color:#c9cbd0;font-weight:600}.stats{display:flex;gap:26px;padding:14px 16px;border-bottom:1px solid #35383f;flex-wrap:wrap}.stat span{display:block;color:#858b95;font-size:12px;margin-bottom:4px}.stat strong{font-size:14px;font-weight:550;font-variant-numeric:tabular-nums}.progress-wrap{padding:14px 16px;border-bottom:1px solid #35383f}.progress-label{display:flex;justify-content:space-between;color:#b9bdc5;font-size:12px;margin-bottom:9px}.track{height:5px;background:#353940;border-radius:8px;overflow:hidden}.bar{height:100%;width:0;background:#aebdce;transition:width .18s}.tree{padding:8px 0;min-height:180px;max-height:430px;overflow:auto}.tree-row{height:31px;display:flex;align-items:center;gap:9px;padding:0 16px;color:#c8cbd1;font-size:13px}.tree-row .indent{width:15px;flex:none}.folder{color:#c3a86f}.file{color:#8eabbc}.tree-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}.tree-size{color:#858b95;font-variant-numeric:tabular-nums;font-size:12px}.empty{padding:30px 16px;color:#858b95;text-align:center}.status{color:#9ba2ad;font-size:12px;padding:12px 16px;border-top:1px solid #35383f}@media(max-width:600px){main{padding:22px 14px}header{padding:0 14px}form{flex-direction:column}button{width:100%}.stats{gap:16px}}
+</style></head><body>
+<header><div class="brand">Web Downloader</div><div class="spacer"></div><select id="language" aria-label="Language"><option value="es">Español</option><option value="eu">Euskara</option><option value="en">English</option></select></header>
+<main><h1 data-i="title">Descargar una página web</h1>
+<form id="form"><input id="url" type="url" placeholder="https://ejemplo.com" required autocomplete="url" aria-label="URL"><button id="submit" type="submit" data-i="download">Descargar ZIP</button></form>
+<section class="panel" aria-live="polite"><div class="panel-head" data-i="filesTitle">Contenido de la descarga</div>
+<div class="stats"><div class="stat"><span data-i="fileCount">Archivos</span><strong id="files">0</strong></div><div class="stat"><span data-i="captured">Recopilado</span><strong id="captured">0 B</strong></div><div class="stat"><span data-i="downloaded">Descargado</span><strong id="downloaded">0 B</strong></div><div class="stat"><span data-i="remaining">Restante</span><strong id="remaining">—</strong></div></div>
+<div class="progress-wrap"><div class="progress-label"><span id="phase" data-i="waiting">Esperando una dirección</span><strong id="percent">0%</strong></div><div class="track"><div class="bar" id="bar"></div></div></div>
+<div class="tree" id="tree"><div class="empty" data-i="empty">Los archivos aparecerán aquí al iniciar la captura.</div></div><div class="status" id="status" data-i="ready">Preparado</div></section></main>
 <script>
-const form=document.querySelector("#form"),input=document.querySelector("#url"),button=document.querySelector("#submit"),status=document.querySelector("#status");
-form.addEventListener("submit",async event=>{
- event.preventDefault();button.disabled=true;button.textContent="Preparando captura…";status.innerHTML='<span class="spinner"></span>Abriendo la página y recopilando recursos. Puede tardar un poco.';
- try{
-  const response=await fetch("/api/download",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({url:input.value.trim()})});
-  if(!response.ok){let data={};try{data=await response.json()}catch{}throw new Error(data.error||"No se pudo completar la descarga ("+response.status+").")}
-  const blob=await response.blob(),downloadUrl=URL.createObjectURL(blob),a=document.createElement("a");
-  a.href=downloadUrl;a.download="web-capture.zip";document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(downloadUrl);
-  status.textContent="ZIP generado y descarga iniciada.";
- }catch(error){status.textContent=error.message||"Ha ocurrido un error."}
- finally{button.disabled=false;button.textContent="Descargar página en ZIP"}
-});
-</script>
-</body>
-</html>
+const words={es:{title:"Descargar una página web",download:"Descargar ZIP",working:"Capturando…",filesTitle:"Contenido de la descarga",fileCount:"Archivos",captured:"Recopilado",downloaded:"Descargado",remaining:"Restante",waiting:"Esperando una dirección",empty:"Los archivos aparecerán aquí al iniciar la captura.",ready:"Preparado",starting:"Iniciando captura…",loading:"Abriendo la página…",capturing:"Recopilando recursos…",packaging:"Creando ZIP…",transferring:"Descargando ZIP…",done:"Descarga completada",error:"Error",unknown:"Calculando…"},eu:{title:"Web-orri bat deskargatu",download:"ZIP deskargatu",working:"Harrapatzen…",filesTitle:"Deskargaren edukia",fileCount:"Fitxategiak",captured:"Bilduta",downloaded:"Deskargatuta",remaining:"Falta da",waiting:"Helbide baten zain",empty:"Fitxategiak hemen agertuko dira harrapaketa hastean.",ready:"Prest",starting:"Harrapaketa hasten…",loading:"Orria irekitzen…",capturing:"Baliabideak biltzen…",packaging:"ZIP sortzen…",transferring:"ZIP deskargatzen…",done:"Deskarga osatuta",error:"Errorea",unknown:"Kalkulatzen…"},en:{title:"Download a website",download:"Download ZIP",working:"Capturing…",filesTitle:"Download contents",fileCount:"Files",captured:"Collected",downloaded:"Downloaded",remaining:"Remaining",waiting:"Waiting for a URL",empty:"Files will appear here when capture starts.",ready:"Ready",starting:"Starting capture…",loading:"Opening page…",capturing:"Collecting resources…",packaging:"Building ZIP…",transferring:"Downloading ZIP…",done:"Download complete",error:"Error",unknown:"Calculating…"}};
+let lang="es",sourceBytes=0,zipBytes=0,received=0,fileMap=new Map(),eventSource;
+const $=s=>document.querySelector(s),form=$("#form"),input=$("#url"),button=$("#submit");
+function t(k){return words[lang][k]||words.es[k]||k}
+function size(n){if(!Number.isFinite(n))return "—";if(!n)return "0 B";const u=["B","KB","MB","GB","TB"];let i=0;while(n>=1024&&i<4){n/=1024;i++}return n.toLocaleString(lang==="eu"?"eu-ES":lang==="es"?"es-ES":"en-US",{maximumFractionDigits:2})+" "+u[i]}
+function renderTree(){const tree=$("#tree");if(!fileMap.size){tree.innerHTML='<div class="empty">'+t("empty")+'</div>';return}const rows=[["folder","site",0],["folder","assets",0],...Array.from(fileMap.values()).map(f=>["file",f.path,f.bytes]),["file","DOWNLOAD-REPORT.json",0]];tree.innerHTML=rows.map(r=>'<div class="tree-row"><span class="indent"></span><span class="'+r[0]+'">'+(r[0]==="folder"?"▸":"·")+'</span><span class="tree-name">'+r[1].replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))+'</span><span class="tree-size">'+(r[2]?size(r[2]):"")+'</span></div>').join("");$("#files").textContent=fileMap.size+1;$("#captured").textContent=size(sourceBytes)}
+function stage(s){$("#phase").textContent=t(s)||s;$("#status").textContent=t(s)||s}
+function updateTransfer(){const pct=zipBytes?Math.min(100,received/zipBytes*100):0;$("#percent").textContent=Math.round(pct)+"%";$("#bar").style.width=pct+"%";$("#downloaded").textContent=size(received);$("#remaining").textContent=zipBytes?size(Math.max(0,zipBytes-received)):t("unknown")}
+$("#language").addEventListener("change",e=>{lang=e.target.value;document.documentElement.lang=lang;document.querySelectorAll("[data-i]").forEach(el=>el.textContent=t(el.dataset.i));renderTree();const p=$("#phase").dataset.stage;if(p)stage(p)});
+form.addEventListener("submit",async e=>{e.preventDefault();button.disabled=true;button.textContent=t("working");sourceBytes=zipBytes=received=0;fileMap.clear();renderTree();$("#percent").textContent="0%";$("#bar").style.width="0%";$("#downloaded").textContent="0 B";$("#remaining").textContent=t("unknown");const id=crypto.randomUUID();eventSource=new EventSource("/api/progress/"+id);eventSource.onmessage=ev=>{const d=JSON.parse(ev.data);if(d.stage){$("#phase").dataset.stage=d.stage;if(["starting","loading","capturing","packaging","transferring","done","error"].includes(d.stage))stage(d.stage)}if(d.file){fileMap.set(d.file.path,d.file);sourceBytes=d.bytes||sourceBytes;renderTree()}if(d.zipBytes){zipBytes=d.zipBytes;updateTransfer()}if(d.sent!==undefined){received=d.sent;updateTransfer()}};
+try{const response=await fetch("/api/download",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({url:input.value.trim(),progressId:id})});if(!response.ok){let data={};try{data=await response.json()}catch{}throw new Error(data.error||"HTTP "+response.status)}zipBytes=Number(response.headers.get("content-length"))||0;const reader=response.body.getReader(),chunks=[];while(true){const {done,value}=await reader.read();if(done)break;chunks.push(value);received+=value.length;updateTransfer()}const blob=new Blob(chunks,{type:"application/zip"}),downloadUrl=URL.createObjectURL(blob),a=document.createElement("a");a.href=downloadUrl;a.download="web-capture.zip";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(downloadUrl),30000);$("#percent").textContent="100%";$("#bar").style.width="100%";$("#remaining").textContent="0 B";stage("done")}catch(err){$("#status").textContent=err.message||t("error");$("#phase").textContent=t("error")}finally{button.disabled=false;button.textContent=t("download");if(eventSource)eventSource.close()}});
+</script></body></html>

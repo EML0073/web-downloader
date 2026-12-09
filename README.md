@@ -12,7 +12,7 @@ Servicio Node.js que captura una página web con Chromium y genera un ZIP con el
 
 ```bash
 npm install
-npx playwright install chromium
+npm run install-browser
 npm start
 ```
 

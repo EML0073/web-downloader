@@ -5,8 +5,8 @@
   "description": "Web page capture service",
   "main": "server.js",
   "scripts": {
-    "start": "node server.js",
-    "install-browser": "playwright install chromium"
+    "start": "PLAYWRIGHT_BROWSERS_PATH=./playwright-browsers node server.js",
+    "install-browser": "PLAYWRIGHT_BROWSERS_PATH=./playwright-browsers playwright install chromium"
   },
   "engines": {
     "node": ">=22"

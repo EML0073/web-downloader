@@ -112,7 +112,7 @@ app.get("/api/progress/:id", (req, res) => {
   if (!progressClients.has(id)) progressClients.set(id, new Set());
   progressClients.get(id).add(res);
   res.write("data: " + JSON.stringify({ stage: "connected" }) + "\n\n");
-  req.on("close", () => { const set = progressClients.get(id); if (set) { set.delete(res); if (!set.size) progressClients.delete(id); } });
+  res.on("close", () => { const set = progressClients.get(id); if (set) { set.delete(res); if (!set.size) progressClients.delete(id); } });
 });
 
 app.post("/api/download", async (req, res) => {
@@ -219,6 +219,7 @@ app.post("/api/download", async (req, res) => {
     const zipPath = path.join(tempDir, "web-capture.zip");
     try {
       const output = fs.createWriteStream(zipPath);
+      const outputDone = new Promise((resolve, reject) => { output.on("close", resolve); output.on("error", reject); });
       const zip = archiver("zip", { zlib: { level: 6 } });
       zip.on("error", error => output.destroy(error));
       zip.pipe(output);
@@ -226,7 +227,7 @@ app.post("/api/download", async (req, res) => {
       for (const asset of assets.values()) zip.append(asset.body, { name: "site/" + asset.path });
       zip.append(JSON.stringify(report, null, 2), { name: "DOWNLOAD-REPORT.json" });
       await zip.finalize();
-      await new Promise((resolve, reject) => { output.on("close", resolve); output.on("error", reject); });
+      await outputDone;
       const stat = await fsp.stat(zipPath);
       reportProgress({ stage: "ready", files: assets.size + 1, bytes: totalBytes, zipBytes: stat.size });
       res.setHeader("Content-Type", "application/zip");

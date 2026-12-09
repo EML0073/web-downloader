@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#10131b">
+<title>Web Downloader</title>
+<style>
+:root{color-scheme:dark;font-family:Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif;background:#0d1017;color:#f3f5fa}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:28px;background:radial-gradient(ellipse at 50% 0,#202b43 0,transparent 58%),#0d1017}
+main{width:min(720px,100%);border:1px solid #30394b;background:rgba(20,25,36,.94);border-radius:24px;padding:clamp(24px,5vw,46px);box-shadow:0 28px 90px #0008}
+.eyebrow{font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:#93a9d2;font-weight:700}
+h1{font-size:clamp(32px,6vw,48px);letter-spacing:-.045em;margin:12px 0}p{color:#aab4c6;line-height:1.65}
+label{display:block;font-size:13px;font-weight:650;margin:28px 0 9px}
+input{width:100%;height:56px;border:1px solid #3b465b;background:#0d121c;color:#fff;border-radius:12px;padding:0 16px;font-size:16px;outline:none}
+input:focus{border-color:#86a8ff;box-shadow:0 0 0 3px #789cff25}
+button{margin-top:14px;width:100%;height:54px;border:0;border-radius:12px;background:#a9c1ff;color:#101827;font-size:15px;font-weight:800;cursor:pointer;transition:transform .18s,filter .18s}
+button:hover{filter:brightness(1.08);transform:translateY(-1px)}button:disabled{opacity:.55;cursor:wait;transform:none}
+#status{min-height:25px;margin-top:18px;font-size:13px;color:#c5d2e8}
+.note{font-size:12px;color:#8290a6;margin-top:24px;border-top:1px solid #30394b;padding-top:18px}
+.spinner{display:inline-block;width:13px;height:13px;border:2px solid #71809b;border-top-color:transparent;border-radius:50%;vertical-align:-2px;animation:spin .7s linear infinite;margin-right:8px}
+@keyframes spin{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+<main>
+<div class="eyebrow">Herramienta web</div>
+<h1>Web Downloader</h1>
+<p>Introduce la dirección de una página para capturar su HTML y los recursos que carga el navegador. Recibirás un archivo ZIP.</p>
+<form id="form">
+<label for="url">Dirección de la página</label>
+<input id="url" type="url" placeholder="https://ejemplo.com" required autocomplete="url">
+<button id="submit" type="submit">Descargar página en ZIP</button>
+</form>
+<div id="status" role="status" aria-live="polite"></div>
+<div class="note">No necesitas instalar nada. La captura depende de los recursos accesibles públicamente; las páginas con inicio de sesión, DRM o funciones dinámicas pueden requerir conexión.</div>
+</main>
+<script>
+const form=document.querySelector("#form"),input=document.querySelector("#url"),button=document.querySelector("#submit"),status=document.querySelector("#status");
+form.addEventListener("submit",async event=>{
+ event.preventDefault();button.disabled=true;button.textContent="Preparando captura…";status.innerHTML='<span class="spinner"></span>Abriendo la página y recopilando recursos. Puede tardar un poco.';
+ try{
+  const response=await fetch("/api/download",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({url:input.value.trim()})});
+  if(!response.ok){let data={};try{data=await response.json()}catch{}throw new Error(data.error||"No se pudo completar la descarga ("+response.status+").")}
+  const blob=await response.blob(),downloadUrl=URL.createObjectURL(blob),a=document.createElement("a");
+  a.href=downloadUrl;a.download="web-capture.zip";document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(downloadUrl);
+  status.textContent="ZIP generado y descarga iniciada.";
+ }catch(error){status.textContent=error.message||"Ha ocurrido un error."}
+ finally{button.disabled=false;button.textContent="Descargar página en ZIP"}
+});
+</script>
+</body>
+</html>

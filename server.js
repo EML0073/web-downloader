@@ -1,7 +1,8 @@
 const express = require("express");
 const archiver = require("archiver");
 const cheerio = require("cheerio");
-const { chromium } = require("playwright");
+const { chromium: playwright } = require("playwright-core");
+const chromiumRuntimePromise = import("@sparticuz/chromium").then(module => module.default);
 const dns = require("node:dns").promises;
 const net = require("node:net");
 const ipaddr = require("ipaddr.js");
@@ -129,7 +130,12 @@ app.post("/api/download", async (req, res) => {
   let truncated = false;
   const failed = [];
   try {
-    browser = await chromium.launch({ headless: true, args: ["--no-sandbox", "--disable-dev-shm-usage"] });
+    const chromiumRuntime = await chromiumRuntimePromise;
+    browser = await playwright.launch({
+      args: chromiumRuntime.args,
+      executablePath: await chromiumRuntime.executablePath(),
+      headless: chromiumRuntime.headless
+    });
     const context = await browser.newContext({ ignoreHTTPSErrors: false });
     const page = await context.newPage();
     page.setDefaultNavigationTimeout(NAVIGATION_TIMEOUT);

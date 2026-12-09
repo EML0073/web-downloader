@@ -5,7 +5,7 @@ Servicio Node.js que captura una página web con Chromium y genera un ZIP con el
 ## Requisitos del servidor
 
 - Node.js 22 o superior.
-- Chromium instalado para Playwright.
+- Chromium instalado para Playwright y sus bibliotecas compartidas de Linux.
 - Un entorno de servidor persistente que permita ejecutar procesos Chromium y conexiones salientes.
 
 ## Ejecución
@@ -18,14 +18,14 @@ npm start
 
 El servidor escucha en `0.0.0.0:$PORT` (por defecto 3000). La interfaz se sirve desde `public/index.html`.
 
-## Despliegue
+## Despliegue en Enzonic
 
-Configura el proyecto como servidor Node.js, no como sitio estático:
-- Install command: `npm install && npx playwright install chromium`
-- Runtime: Node.js 22
-- Port: la variable `PORT` que proporcione la plataforma.
+- Runtime: Node.js 22.
+- Install command: `npm install && npm run install-browser`.
+- Build command y Output directory: vacíos.
+- Mantén el proyecto en modo servidor Node.js/Express.
 
-Antes de considerarlo listo, comprueba en los logs que Chromium puede arrancar. Si la plataforma no permite instalar o ejecutar Chromium, este enfoque no funcionará en ese plan/entorno.
+El archivo `nixpacks.toml` añade bibliotecas compartidas de Linux que Chromium necesita en tiempo de ejecución. Si el constructor de la plataforma no admite configuración Nixpacks, habrá que usar un runtime/imagen que incluya las dependencias de Chromium; instalar el navegador por sí solo no instala estas bibliotecas del sistema.
 
 ## Seguridad y límites
 

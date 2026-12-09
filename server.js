@@ -7,8 +7,17 @@ const net = require("node:net");
 const ipaddr = require("ipaddr.js");
 const crypto = require("node:crypto");
 const path = require("node:path");
+const fs = require("node:fs");
+const fsp = require("node:fs/promises");
+const os = require("node:os");
 
 const app = express();
+const progressClients = new Map();
+function sendProgress(id, data) {
+  if (!id) return;
+  const clients = progressClients.get(id);
+  if (clients) for (const client of clients) client.write("data: " + JSON.stringify(data) + "\n\n");
+}
 app.use(express.json({ limit: "16kb" }));
 app.use(express.static(path.join(__dirname, "public")));
 
@@ -95,11 +104,25 @@ function rewriteSrcset(value, baseUrl, paths) {
 
 app.get("/health", (_req, res) => res.json({ ok: true, service: "web-downloader" }));
 
+app.get("/api/progress/:id", (req, res) => {
+  const id = req.params.id;
+  if (!/^[a-zA-Z0-9-]{8,80}$/.test(id)) return res.sendStatus(400);
+  res.set({ "Content-Type": "text/event-stream", "Cache-Control": "no-cache, no-transform", Connection: "keep-alive", "X-Accel-Buffering": "no" });
+  res.flushHeaders();
+  if (!progressClients.has(id)) progressClients.set(id, new Set());
+  progressClients.get(id).add(res);
+  res.write("data: " + JSON.stringify({ stage: "connected" }) + "\n\n");
+  req.on("close", () => { const set = progressClients.get(id); if (set) { set.delete(res); if (!set.size) progressClients.delete(id); } });
+});
+
 app.post("/api/download", async (req, res) => {
+  const progressId = String(req.body?.progressId || "");
+  const reportProgress = data => sendProgress(progressId, data);
   let target;
   try { target = await validatePublicUrl(String(req.body?.url || "")); }
   catch (error) { return res.status(400).json({ error: error.message }); }
 
+  reportProgress({ stage: "starting" });
   let browser;
   const assets = new Map();
   let totalBytes = 0;
@@ -136,11 +159,14 @@ app.post("/api/download", async (req, res) => {
         if (!assets.has(url)) {
           assets.set(url, { path: assetPath(url, type), body, type, url });
           totalBytes += body.length;
+          reportProgress({ stage: "capturing", file: { path: assetPath(url, type), name: new URL(url).pathname.split("/").pop() || new URL(url).hostname, bytes: body.length }, files: assets.size, bytes: totalBytes });
         }
       } catch {}
     });
 
+    reportProgress({ stage: "loading" });
     await page.goto(target, { waitUntil: "domcontentloaded", timeout: NAVIGATION_TIMEOUT });
+    reportProgress({ stage: "capturing" });
     await page.waitForTimeout(1800);
     for (let i = 0; i < 7; i++) {
       await page.evaluate(() => window.scrollBy(0, Math.max(window.innerHeight, 700)));
@@ -177,6 +203,7 @@ app.post("/api/download", async (req, res) => {
     $("base").remove();
     $("head").prepend('<meta name="downloaded-from" content="' + finalUrl.replace(/&/g, "&amp;").replace(/"/g, "&quot;") + '">');
 
+    reportProgress({ stage: "packaging", files: assets.size, bytes: totalBytes });
     const report = {
       requestedUrl: target,
       finalUrl,
@@ -188,16 +215,34 @@ app.post("/api/download", async (req, res) => {
       limitations: ["Los iframes y documentos HTML secundarios no se empaquetan como páginas independientes.", "Las llamadas POST, APIs, contenido generado en canvas/WebGL, DRM y recursos protegidos pueden no funcionar sin conexión.", "Las referencias a recursos que el navegador no pudo obtener permanecen como enlaces originales."]
     };
 
-    res.setHeader("Content-Type", "application/zip");
-    res.setHeader("Content-Disposition", 'attachment; filename="web-capture.zip"');
-    const zip = archiver("zip", { zlib: { level: 6 } });
-    zip.on("error", error => { if (!res.headersSent) res.status(500); res.end(); });
-    zip.pipe(res);
-    zip.append($.html(), { name: "site/index.html" });
-    for (const asset of assets.values()) zip.append(asset.body, { name: "site/" + asset.path });
-    zip.append(JSON.stringify(report, null, 2), { name: "DOWNLOAD-REPORT.json" });
-    await zip.finalize();
+    const tempDir = await fsp.mkdtemp(path.join(os.tmpdir(), "web-downloader-"));
+    const zipPath = path.join(tempDir, "web-capture.zip");
+    try {
+      const output = fs.createWriteStream(zipPath);
+      const zip = archiver("zip", { zlib: { level: 6 } });
+      zip.on("error", error => output.destroy(error));
+      zip.pipe(output);
+      zip.append($.html(), { name: "site/index.html" });
+      for (const asset of assets.values()) zip.append(asset.body, { name: "site/" + asset.path });
+      zip.append(JSON.stringify(report, null, 2), { name: "DOWNLOAD-REPORT.json" });
+      await zip.finalize();
+      await new Promise((resolve, reject) => { output.on("close", resolve); output.on("error", reject); });
+      const stat = await fsp.stat(zipPath);
+      reportProgress({ stage: "ready", files: assets.size + 1, bytes: totalBytes, zipBytes: stat.size });
+      res.setHeader("Content-Type", "application/zip");
+      res.setHeader("Content-Length", String(stat.size));
+      res.setHeader("Content-Disposition", 'attachment; filename="web-capture.zip"');
+      const input = fs.createReadStream(zipPath);
+      let sent = 0;
+      input.on("data", chunk => { sent += chunk.length; reportProgress({ stage: "transferring", sent, zipBytes: stat.size }); });
+      input.pipe(res);
+      await new Promise(resolve => input.on("close", resolve));
+      reportProgress({ stage: "done", sent: stat.size, zipBytes: stat.size });
+    } finally {
+      await fsp.rm(tempDir, { recursive: true, force: true });
+    }
   } catch (error) {
+    reportProgress({ stage: "error", message: error.message || "Capture error" });
     if (!res.headersSent) res.status(500).json({ error: "No se pudo capturar la página. " + (error.message || "") });
     else res.end();
   } finally {

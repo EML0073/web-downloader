@@ -21,8 +21,7 @@ El servidor escucha en `0.0.0.0:$PORT` (por defecto 3000). La interfaz se sirve 
 ## Despliegue
 
 Configura el proyecto como servidor Node.js, no como sitio estático:
-- Build/install: `npm install && npx playwright install chromium`
-- Start: `npm start`
+- Install command: `npm install && npx playwright install chromium`
 - Runtime: Node.js 22
 - Port: la variable `PORT` que proporcione la plataforma.
 

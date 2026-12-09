@@ -6,8 +6,7 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "install-browser": "playwright install chromium",
-    "postinstall": "PLAYWRIGHT_BROWSERS_PATH=0 playwright install chromium"
+    "install-browser": "playwright install chromium"
   },
   "engines": {
     "node": ">=22"

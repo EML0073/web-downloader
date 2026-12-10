@@ -131,11 +131,30 @@ app.post("/api/download", async (req, res) => {
   const failed = [];
   try {
     const chromiumRuntime = await chromiumRuntimePromise;
-    browser = await playwright.launch({
-      args: chromiumRuntime.args,
-      executablePath: await chromiumRuntime.executablePath(),
-      headless: chromiumRuntime.headless
-    });
+    const chromiumExecutable = await chromiumRuntime.executablePath();
+
+    // Some hosts preserve the extracted binary without its executable bit.
+    // Correct file permissions before asking Node to spawn it.
+    await fsp.chmod(chromiumExecutable, 0o755);
+    const chromiumStat = await fsp.stat(chromiumExecutable);
+    console.log("Chromium executable:", chromiumExecutable, "mode:", (chromiumStat.mode & 0o777).toString(8));
+
+    try {
+      browser = await playwright.launch({
+        args: chromiumRuntime.args,
+        executablePath: chromiumExecutable,
+        headless: chromiumRuntime.headless
+      });
+    } catch (launchError) {
+      if (launchError.code === "EACCES" || /EACCES|permission denied/i.test(launchError.message || "")) {
+        throw new Error(
+          "Enzonic no permite ejecutar Chromium desde el sistema de archivos temporal (/tmp). " +
+          "El permiso del archivo es " + (chromiumStat.mode & 0o777).toString(8) +
+          ". Se necesita un runtime que permita ejecutar binarios o un navegador remoto."
+        );
+      }
+      throw launchError;
+    }
     const context = await browser.newContext({ ignoreHTTPSErrors: false });
     const page = await context.newPage();
     page.setDefaultNavigationTimeout(NAVIGATION_TIMEOUT);

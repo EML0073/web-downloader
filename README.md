@@ -5,8 +5,8 @@ Servicio Node.js que captura una página web con Chromium y genera un ZIP con el
 ## Requisitos del servidor
 
 - Node.js 22.17 o superior.
-- El paquete `@sparticuz/chromium` incluye Chromium y las bibliotecas necesarias para ejecutarlo en entornos tipo serverless.
-- Un entorno de servidor que permita ejecutar procesos Chromium y conexiones salientes.
+- Un proveedor de navegador remoto compatible con Chrome DevTools Protocol (CDP), por ejemplo Browserless.
+- La variable de entorno `BROWSER_WS_ENDPOINT` con la dirección WebSocket privada del navegador remoto.
 
 ## Ejecución
 
@@ -23,7 +23,9 @@ El servidor escucha en `0.0.0.0:$PORT` (por defecto 3000). La interfaz se sirve 
 - Install command: `npm install`.
 - Build command y Output directory: vacíos.
 - Mantén el proyecto en modo servidor Node.js/Express.
-- Ya no es necesario descargar Chromium con un comando adicional: el paquete incluye el navegador y sus bibliotecas de ejecución.
+- Añade la variable de entorno `BROWSER_WS_ENDPOINT` en la configuración de Enzonic. Su valor debe ser la URL WebSocket CDP del proveedor remoto; no la publiques en el repositorio ni en el frontend.
+- Ejemplo de Browserless: `wss://production-sfo.browserless.io?token=TU_TOKEN`.
+- El navegador se ejecuta en el proveedor remoto, no dentro de Enzonic. No configures un comando para descargar Chromium.
 
 ## Seguridad y límites
 

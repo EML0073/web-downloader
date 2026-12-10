@@ -140,8 +140,25 @@ app.post("/api/download", async (req, res) => {
     }
 
     // Chromium se ejecuta en un proveedor remoto; Enzonic solo mantiene la conexión.
-    browser = await playwright.connectOverCDP(browserWSEndpoint, { timeout: 30000 });
-    const context = await browser.newContext({ ignoreHTTPSErrors: false });
+    try {
+      browser = await playwright.connectOverCDP(browserWSEndpoint, { timeout: 30000 });
+    } catch (connectionError) {
+      const message = connectionError.message || String(connectionError);
+      if (/Unexpected server response:\\s*503|HTTP\\s*503|status code 503/i.test(message)) {
+        throw new Error(
+          "Browserless ha rechazado temporalmente la conexión (HTTP 503). Comprueba el estado y los límites de tu cuenta en Browserless y que BROWSER_WS_ENDPOINT use el endpoint regional correcto. Detalle: " + message
+        );
+      }
+      throw new Error("No se pudo conectar con Browserless: " + message);
+    }
+
+    // Browserless CDP ya proporciona un contexto predeterminado.
+    // Reutilizarlo evita intentar crear un contexto aislado no soportado por el servicio.
+    const contexts = browser.contexts();
+    const context = contexts[0];
+    if (!context) {
+      throw new Error("Browserless conectó, pero no proporcionó un contexto de navegador disponible.");
+    }
     const page = await context.newPage();
     page.setDefaultNavigationTimeout(NAVIGATION_TIMEOUT);
 

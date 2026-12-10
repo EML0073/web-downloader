@@ -2,7 +2,6 @@ const express = require("express");
 const archiver = require("archiver");
 const cheerio = require("cheerio");
 const { chromium: playwright } = require("playwright-core");
-const chromiumRuntimePromise = import("@sparticuz/chromium").then(module => module.default);
 const dns = require("node:dns").promises;
 const net = require("node:net");
 const ipaddr = require("ipaddr.js");
@@ -130,31 +129,18 @@ app.post("/api/download", async (req, res) => {
   let truncated = false;
   const failed = [];
   try {
-    const chromiumRuntime = await chromiumRuntimePromise;
-    const chromiumExecutable = await chromiumRuntime.executablePath();
-
-    // Some hosts preserve the extracted binary without its executable bit.
-    // Correct file permissions before asking Node to spawn it.
-    await fsp.chmod(chromiumExecutable, 0o755);
-    const chromiumStat = await fsp.stat(chromiumExecutable);
-    console.log("Chromium executable:", chromiumExecutable, "mode:", (chromiumStat.mode & 0o777).toString(8));
-
-    try {
-      browser = await playwright.launch({
-        args: chromiumRuntime.args,
-        executablePath: chromiumExecutable,
-        headless: chromiumRuntime.headless
-      });
-    } catch (launchError) {
-      if (launchError.code === "EACCES" || /EACCES|permission denied/i.test(launchError.message || "")) {
-        throw new Error(
-          "Enzonic no permite ejecutar Chromium desde el sistema de archivos temporal (/tmp). " +
-          "El permiso del archivo es " + (chromiumStat.mode & 0o777).toString(8) +
-          ". Se necesita un runtime que permita ejecutar binarios o un navegador remoto."
-        );
-      }
-      throw launchError;
+    const browserWSEndpoint = process.env.BROWSER_WS_ENDPOINT;
+    if (!browserWSEndpoint) {
+      throw new Error(
+        "Falta configurar BROWSER_WS_ENDPOINT. Este servidor necesita conectarse a un navegador Chromium remoto; Enzonic no permite ejecutar Chromium localmente."
+      );
     }
+    if (!/^wss?:\\/\\//i.test(browserWSEndpoint)) {
+      throw new Error("BROWSER_WS_ENDPOINT debe ser una dirección WebSocket ws:// o wss://.");
+    }
+
+    // Chromium se ejecuta en un proveedor remoto; Enzonic solo mantiene la conexión.
+    browser = await playwright.connectOverCDP(browserWSEndpoint, { timeout: 30000 });
     const context = await browser.newContext({ ignoreHTTPSErrors: false });
     const page = await context.newPage();
     page.setDefaultNavigationTimeout(NAVIGATION_TIMEOUT);
